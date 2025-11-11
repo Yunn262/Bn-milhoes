@@ -2,11 +2,13 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import ccxt
-import os, io, base64, time
+import io, base64, time
 from datetime import datetime
 
 # ================= CONFIG =================
 st.set_page_config(page_title="🚀 Bot Trading Pro — Alertas Ativos", layout="wide")
+
+# CSS simplificado (sem criar divs externas)
 st.markdown("""
 <style>
 @keyframes pulse {
@@ -19,22 +21,6 @@ st.markdown("""
 }
 .pulse-red {
   animation: pulse 1.5s infinite;
-}
-.toast {
-  position: fixed;
-  top: 1.5rem;
-  right: 1.5rem;
-  background-color: rgba(0,0,0,0.8);
-  color: white;
-  padding: 1rem 1.5rem;
-  border-radius: 1rem;
-  font-size: 1rem;
-  z-index: 9999;
-  animation: fadeIn 0.5s;
-}
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-20px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 </style>
 """, unsafe_allow_html=True)
@@ -49,7 +35,6 @@ def fetch_data(symbol, exchange_name='binance', timeframe='15m', limit=200):
     df.set_index('ts', inplace=True)
     return df
 
-# Sons base64 simples (curtos)
 sound_up_b64 = "UklGRigAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQgAAAAA"
 sound_down_b64 = "UklGRigAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQgAAAAA"
 
@@ -59,29 +44,21 @@ def play_sound(sound_b64):
 
 def show_signal_alert(signal: str, confidence: float, min_conf: float = 70):
     color_map = {"SUBIDA 🔼": "#1db954", "DESCIDA 🔽": "#e63946", "NEUTRAL ⚪": "#6c757d"}
-    pulse_class = ""
-    if confidence > 90:
-        pulse_class = "pulse-green" if "SUBIDA" in signal else "pulse-red"
-
+    pulse_class = "pulse-green" if "SUBIDA" in signal else "pulse-red" if "DESCIDA" in signal else ""
     color = color_map.get(signal, "#6c757d")
-    st.markdown(
-        f"""
-        <div class="{pulse_class}" style='background-color:{color};
-        padding:1.3rem;border-radius:1rem;text-align:center;
-        color:white;font-size:1.6rem;'>
-        <b>{signal}</b><br>
-        Confiança: {confidence:.2f}%
-        </div>
-        """, unsafe_allow_html=True
-    )
 
-    # Toast flutuante
-    st.markdown(
-        f"""
-        <div class="toast">📢 Novo sinal detectado: <b>{signal}</b> (Conf: {confidence:.1f}%)</div>
-        """,
-        unsafe_allow_html=True,
-    )
+    with st.container():
+        st.markdown(
+            f"""
+            <div class="{pulse_class}" style='background-color:{color};
+            padding:1.3rem;border-radius:1rem;text-align:center;
+            color:white;font-size:1.6rem;'>
+            <b>{signal}</b><br>
+            Confiança: {confidence:.2f}%
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
     # Som se confiança suficiente
     if confidence >= min_conf:
@@ -105,7 +82,6 @@ if st.button("Analisar mercado"):
     with st.spinner("Analisando tendência..."):
         df = fetch_data(symbol, exchange_name, timeframe)
         last_price = df['close'].iloc[-1]
-        # Previsão simulada
         pred_price = last_price * (1 + np.random.uniform(-0.01, 0.01))
         diff = (pred_price - last_price) / last_price
         confidence = np.random.uniform(60, 98)
@@ -126,3 +102,4 @@ if auto_refresh:
     st.info(f"🔄 Atualizando a cada {interval}s...")
     time.sleep(interval)
     st.experimental_rerun()
+
